@@ -80,7 +80,7 @@ public class RepairService
             {
                 var entry=manifest.Entries.First(x=>x.Path.Equals(link.Path,StringComparison.OrdinalIgnoreCase));
                 int index=manifest.Entries.IndexOf(entry);
-                Shortcuts.Write(link with{Target=LauncherPath,Arguments=$"--launch --shortcut {index}",Icon=app.Path+",0",WorkingDirectory=Path.GetDirectoryName(app.Path)!,WindowStyle=1});
+                Shortcuts.Write(link with{Target=LauncherPath,Arguments=$"--launch --shortcut {index}",Icon=string.IsNullOrWhiteSpace(link.Icon)?app.Path+",0":link.Icon,WorkingDirectory=Path.GetDirectoryName(app.Path)!,WindowStyle=1});
                 entry.AppliedHash=Hash(link.Path);
                 JsonFile.Write(ManifestPath,manifest);
             }

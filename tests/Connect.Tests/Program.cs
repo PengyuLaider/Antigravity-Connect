@@ -44,9 +44,9 @@ internal static class Program
         Check("原生快捷方式完整配置、幂等与字节恢复",()=>
         {
             var area=Path.Combine(root,"roundtrip");Directory.CreateDirectory(area);var target=Path.Combine(area,"Antigravity.exe");File.WriteAllText(target,"test fixture");
-            var lnk=Path.Combine(area,"original.lnk");var original=new ShortcutInfo(lnk,target,"--user-data-dir \"C:\\test space\"",target+",0",area,1);Shortcuts.Write(original);var bytes=File.ReadAllBytes(lnk);
+            var lnk=Path.Combine(area,"original.lnk");var original=new ShortcutInfo(lnk,target,"--user-data-dir \"C:\\test space\"",target+",1",area,1);Shortcuts.Write(original);var bytes=File.ReadAllBytes(lnk);
             var service=new RepairService(Path.Combine(area,"managed"));service.Configure(new(target,"fixture","test"),Result("http://localhost:4321"),Environment.ProcessPath!,[original]);
-            Assert(Shortcuts.Read(lnk).Target==service.LauncherPath);Assert(service.Settings!.LastProxy=="http://localhost:4321");
+            Assert(Shortcuts.Read(lnk).Target==service.LauncherPath);Assert(Shortcuts.Read(lnk).Icon==original.Icon);Assert(service.Settings!.LastProxy=="http://localhost:4321");
             service.Configure(new(target,"fixture","test"),Result("http://localhost:9876"),Environment.ProcessPath!,[Shortcuts.Read(lnk)]);Assert(service.Settings!.LastProxy=="http://localhost:9876");
             Assert(JsonFile.Read<BackupManifest>(service.ManifestPath)!.Entries.Count==1);
             service.Restore();Assert(File.ReadAllBytes(lnk).SequenceEqual(bytes));Assert(!service.IsConfigured);
@@ -95,5 +95,6 @@ internal static class Program
         return failed==0?0:1;
     }
 }
+
 
 
