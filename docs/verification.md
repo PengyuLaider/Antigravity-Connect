@@ -11,6 +11,9 @@
 | 单文件 | 发布目录只有一个 EXE；复制到空目录，DOTNET_ROOT 指向不存在路径仍正常启动渲染，退出码 0 |
 | 本机只读诊断 | 成功发现 Antigravity 2.36.0；直连超时，现有系统 HTTP 代理和本地 SOCKS5 完成 5/5 端点验证 |
 | 视觉检查 | 实际原生窗口内容渲染，1160 与 940 DIP 宽度；检查主操作对比度、中文换行与地区页面；截图见 docs/images |
+| 文字对比度 | 五组主要前景/背景配色通过 WCAG AA 文字门，最小 5.54:1；不将该计算等同于完整辅助功能认证 |
+| 云端验证 | [最终代码的 Windows 构建与测试通过](https://github.com/PengyuLaider/Antigravity-Connect/actions/runs/46054963723) |
+| 发布回验 | 从正式 Release 下载 EXE，大小 68,149,098 字节，SHA-256 与本地最终产物完全一致 |
 
 测试使用独立临时目录构造快捷方式和启动夹具，不以用户已经修好的应用为可写测试目标。网络实测只证明当时这台机器的路径可达。
 
@@ -32,4 +35,6 @@ dotnet run --project tests/Connect.Tests -c Release --no-build
 - 构建产物没有商业证书签名；提供 SHA-256，发布后验证下载内容与本地产物一致。
 
 不要把截图演示数据、无凭据 HTTP 404 或绿色构建徽章解释为 Google 账号/模型验证成功。
+
+正式 EXE 的 SHA-256：`d7c62f928285ebd2053230e56bb5827cebe0a328d2ed28133ace1d4936eb6c63`。
 

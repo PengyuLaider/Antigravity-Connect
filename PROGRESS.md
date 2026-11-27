@@ -11,6 +11,14 @@
 - [x] 自动测试与真实机器只读验证（40/40）
 - [x] 自包含单 EXE 打包
 - [x] README、截图、诊断说明、许可证、自动构建
-- [ ] GitHub 发布及下载校验
+- [x] GitHub 发布及下载校验
+
+完成：100%。
+
+- 公开仓库：https://github.com/PengyuLaider/Antigravity-Connect
+- 正式版本：https://github.com/PengyuLaider/Antigravity-Connect/releases/tag/v1.0.0
+- 最终代码云端验证：https://github.com/PengyuLaider/Antigravity-Connect/actions/runs/46054963723
+- Release EXE：68,149,098 字节，下载回验 SHA-256 一致。
+- SHA-256：`d7c62f928285ebd2053230e56bb5827cebe0a328d2ed28133ace1d4936eb6c63`
 
 约束：本机可自动判定并修复的配置自动完成；Google 的账号地区更正、年龄验证和服务端授权由账号持有人通过官方入口完成，程序准确提示，不声称能代办或保证成功。
