@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-label="Antigravity Connect — Diagnose. Connect. Understand.">
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#203f4a"/><stop offset=".65" stop-color="#0b1923"/><stop offset="1" stop-color="#1a3b3e"/></linearGradient><linearGradient id="glass" x2="1" y2="1"><stop stop-color="#c8ffec"/><stop offset=".5" stop-color="#6ac5b5"/><stop offset="1" stop-color="#275b68"/></linearGradient></defs>
+<rect width="1280" height="360" rx="30" fill="url(#bg)"/><rect x="22" y="22" width="1236" height="316" rx="24" stroke="#597e87" stroke-opacity=".6" fill="none"/>
+<rect x="70" y="95" width="152" height="152" rx="45" fill="url(#glass)" stroke="#ddfff5"/>
+<path d="M110 207 L146 128 L182 207 L161 207 L146 171 L131 207 Z M139 193 H153 V207 H139 Z" fill="#113b42"/>
+<text x="272" y="155" font-family="Segoe UI,Arial,sans-serif" font-size="54" font-weight="600" fill="#f2f7fa">Antigravity <tspan fill="#91e8d0">Connect</tspan></text>
+<text x="276" y="201" font-family="Segoe UI,Arial,sans-serif" font-size="23" fill="#bdcdd4">Diagnose. Connect. Understand.</text>
+<rect x="276" y="237" width="136" height="35" rx="17" fill="#244852" stroke="#658e93"/><text x="344" y="261" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="14" fill="#dcf9f1">Single EXE</text>
+<rect x="425" y="237" width="156" height="35" rx="17" fill="#244852" stroke="#658e93"/><text x="503" y="261" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="14" fill="#dcf9f1">Local diagnostics</text>
+<rect x="594" y="237" width="147" height="35" rx="17" fill="#244852" stroke="#658e93"/><text x="668" y="261" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="14" fill="#dcf9f1">Reversible setup</text>
+<path d="M1012 102 C1125 65 1209 128 1170 214 C1130 303 1018 284 982 220 C951 164 982 126 1035 141 C1089 157 1107 215 1067 238" stroke="url(#glass)" stroke-width="18" stroke-linecap="round" fill="none" opacity=".75"/>
+</svg>

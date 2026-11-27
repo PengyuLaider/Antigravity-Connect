@@ -1,0 +1,45 @@
+<Window x:Class="Antigravity.Connect.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Antigravity Connect" Width="1160" Height="850" MinWidth="940" MinHeight="690" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="13" Foreground="{DynamicResource Ink}" Background="#0B1923">
+ <Grid>
+  <Grid.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#193945"/><GradientStop Color="#0B1923" Offset="0.58"/><GradientStop Color="#163637" Offset="1"/></LinearGradientBrush></Grid.Background>
+  <Grid.ColumnDefinitions><ColumnDefinition Width="204"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+  <Border Margin="16,18,0,18" CornerRadius="24" BorderThickness="1" BorderBrush="#547781" Background="#8410212D">
+   <Grid Margin="22,27"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <StackPanel>
+     <Border Width="54" Height="54" CornerRadius="18" HorizontalAlignment="Left" BorderBrush="#C0FFF0" BorderThickness="1" Margin="0,0,0,17"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#96E8D2"/><GradientStop Color="#286D70" Offset="1"/></LinearGradientBrush></Border.Background><Viewbox Margin="13"><Path Fill="#082F34" Data="M 0,28 L 14,0 L 28,28 L 20,28 L 14,14 L 8,28 Z M 11,23 L 17,23 L 17,28 L 11,28 Z"/></Viewbox></Border>
+     <TextBlock Text="Antigravity" FontSize="21" FontWeight="SemiBold"/><TextBlock Text="Connect" FontSize="21" Foreground="{DynamicResource Accent}"/>
+     <Border Height="1" Background="#42616B" Margin="0,26,0,20"/>
+     <Button Content="连接诊断" HorizontalContentAlignment="Left" Click="Home_Click" Background="#274652" BorderBrush="#6F9F9F" Margin="0,0,0,10"/>
+     <Button Content="地区与账号" Click="Region_Click" Background="Transparent" BorderThickness="0" Margin="0,0,0,10"/>
+     <Button Content="使用说明" Click="Help_Click" Background="Transparent" BorderThickness="0"/>
+    </StackPanel>
+    <StackPanel Grid.Row="2"><TextBlock Text="一个 EXE，自动适配" FontSize="12" Foreground="{DynamicResource Muted}"/><TextBlock Text="本地诊断 · 可恢复配置" FontSize="11" Foreground="{DynamicResource Muted}" Margin="0,7,0,20"/><TextBlock Text="开源社区工具 · 非 Google 官方" FontSize="10" Foreground="{DynamicResource Muted}"/><TextBlock Text="v1.0.0  /  Windows" FontSize="11" Foreground="{DynamicResource Muted}" Margin="0,6,0,0"/></StackPanel>
+   </Grid>
+  </Border>
+  <Grid Grid.Column="1" Margin="28,26,28,22">
+   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <Grid Margin="0,0,0,20"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="把连接问题，理清楚。" FontSize="29" FontWeight="SemiBold"/><TextBlock Text="自动找到程序与网络路径，为每一种错误提供对应处理。" Foreground="{DynamicResource Muted}" Margin="0,8,0,0"/></StackPanel><Border Grid.Column="1" VerticalAlignment="Top" CornerRadius="12" Background="#284C4D" BorderBrush="#527D78" BorderThickness="1" Padding="12,7" Margin="12,5,0,0"><TextBlock x:Name="StatePill" Text="准备检测" Foreground="{DynamicResource Accent}" FontSize="12"/></Border></Grid>
+   <ScrollViewer Grid.Row="1" x:Name="MainScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,10,0">
+    <StackPanel>
+     <Border Style="{StaticResource Glass}" Margin="0,0,0,16">
+      <StackPanel><TextBlock Text="连接状态" Foreground="{DynamicResource Accent}" FontSize="12"/><TextBlock x:Name="StatusTitle" Text="正在了解这台电脑" FontSize="24" FontWeight="SemiBold" Margin="0,10,0,8"/><TextBlock x:Name="StatusDetail" Text="检测安装位置、系统代理、Google 服务与最近错误。" Foreground="{DynamicResource Muted}" LineHeight="22"/>
+       <ProgressBar x:Name="ScanProgress" Height="5" Minimum="0" Maximum="100" Foreground="#91E8D0" Background="#29434E" BorderThickness="0" Margin="0,20,0,8" AutomationProperties.Name="检测进度"/>
+       <TextBlock x:Name="ProgressLabel" Text="准备开始" FontSize="11" Foreground="{DynamicResource Muted}"/>
+       <WrapPanel Margin="0,20,0,0"><Button x:Name="RepairButton" Content="一键检测并修复" Style="{StaticResource Primary}" Click="Repair_Click" Margin="0,0,10,6" Padding="24,13"/><Button x:Name="LaunchButton" Content="启动 Antigravity" Click="Launch_Click" Margin="0,0,10,6"/><Button x:Name="ScanButton" Content="重新检测" Click="Scan_Click" Margin="0,0,0,6"/><Button x:Name="CancelButton" Content="取消" Click="Cancel_Click" Visibility="Collapsed" Margin="10,0,0,6"/></WrapPanel>
+       <CheckBox x:Name="RestartAfterRepair" Content="修复后正常重启 Antigravity（保留应用的保存提示）" IsChecked="True" Margin="0,8,0,0"/>
+      </StackPanel>
+     </Border>
+     <Grid Margin="0,0,0,16"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="14"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Border Style="{StaticResource Glass}" Padding="20"><StackPanel><TextBlock Text="程序位置" Foreground="{DynamicResource Muted}" FontSize="12"/><TextBlock x:Name="InstallLabel" Text="自动识别中" FontSize="16" FontWeight="SemiBold" Margin="0,10,0,8"/><TextBlock x:Name="InstallPath" Text="标准目录 / 注册表 / 快捷方式" FontSize="11" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/><Button Content="选择其他安装位置" Click="Browse_Click" HorizontalAlignment="Left" Background="Transparent" Padding="0,10,0,0" BorderThickness="0" FontSize="11" Foreground="{DynamicResource Accent}"/></StackPanel></Border>
+      <Border Grid.Column="2" Style="{StaticResource Glass}" Padding="20"><StackPanel><TextBlock Text="推荐网络路径" Foreground="{DynamicResource Muted}" FontSize="12"/><TextBlock x:Name="RouteLabel" Text="正在验证" FontSize="16" FontWeight="SemiBold" Margin="0,10,0,8"/><TextBlock x:Name="RouteDetail" Text="直连 / HTTP / SOCKS5" FontSize="11" Foreground="{DynamicResource Muted}"/><TextBlock Text="每次从快捷方式启动时重新检测" FontSize="11" Foreground="{DynamicResource Accent}" Margin="0,10,0,0"/></StackPanel></Border>
+     </Grid>
+     <Border Style="{StaticResource Glass}" Margin="0,0,0,16" Padding="20"><StackPanel><Grid><TextBlock Text="服务连通性" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="只测试连接，不读取账号" HorizontalAlignment="Right" FontSize="11" Foreground="{DynamicResource Muted}"/></Grid><StackPanel x:Name="ProbeRows" Margin="0,12,0,0"/><Expander Header="查看所有检测路径" Margin="0,12,0,0"><TextBlock x:Name="RouteHistory" FontSize="11" Foreground="{DynamicResource Muted}" Margin="0,10,0,0"/></Expander></StackPanel></Border>
+     <StackPanel x:Name="FaultSection"><Grid Margin="0,4,0,12"><TextBlock Text="故障与下一步" FontSize="18" FontWeight="SemiBold"/><Button Content="导入报错截图 / 文字" Click="Import_Click" HorizontalAlignment="Right" Padding="12,7" FontSize="11"/></Grid><StackPanel x:Name="FindingsPanel"/></StackPanel>
+     <Border x:Name="RegionPanel" Style="{StaticResource Glass}" Margin="0,0,0,16" Padding="20"><StackPanel><TextBlock Text="地区提示，先核对账号归属" FontSize="17" FontWeight="SemiBold"/><TextBlock Text="出现 location / country / ineligible 时，登录 Google 条款页查看所属国家。只有记录与实际情况不符时才提交更正；网络可达不能证明账号地区或使用资格。" Foreground="{DynamicResource Muted}" LineHeight="22" Margin="0,10,0,14"/><WrapPanel><Button Content="查看所属地区" Tag="https://policies.google.com/terms" Click="Link_Click" Padding="14,9" Margin="0,0,9,6"/><Button Content="申请地区更正" Tag="https://policies.google.com/country-association-form" Click="Link_Click" Padding="14,9" Margin="0,0,9,6"/><Button Content="官方支持地区 / 年龄要求" Tag="https://antigravity.google/docs/faq" Click="Link_Click" Padding="14,9" Margin="0,0,0,6"/></WrapPanel></StackPanel></Border>
+     <Expander Header="检测范围与说明" Margin="0,0,0,18"><TextBlock x:Name="NotesLabel" Foreground="{DynamicResource Muted}" FontSize="12" LineHeight="22" Margin="0,12,0,0"/></Expander>
+    </StackPanel>
+   </ScrollViewer>
+   <Grid Grid.Row="2" Margin="0,16,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="FooterLabel" Text="配置仅作用于 Antigravity 的启动过程" Foreground="{DynamicResource Muted}" FontSize="11" VerticalAlignment="Center"/><Button Grid.Column="1" x:Name="RestoreButton" Content="恢复原配置" Click="Restore_Click" Padding="14,9" Margin="10,0,10,0" FontSize="11"/><Button Grid.Column="2" x:Name="ExportButton" Content="导出诊断" Click="Export_Click" Padding="14,9" FontSize="11"/></Grid>
+  </Grid>
+ </Grid>
+</Window>
+
