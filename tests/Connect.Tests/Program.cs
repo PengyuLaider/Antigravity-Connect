@@ -6,7 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Globalization;
 
-internal static class Program
+internal static partial class Program
 {
     private static int passed,failed;
     private static readonly List<object> Results=[];
@@ -20,7 +20,16 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        if (args.Length == 2 && args[0] == "--render") return RenderPages(args[1]);
         var root=Path.Combine(Path.GetTempPath(),"AntigravityConnect-Tests-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);
+        GeminiTests(root);
+        Check("IDE 连接探测使用公开服务地址，拒绝登录重定向与代理限制", () =>
+        {
+            Assert(NetworkProbe.Endpoints.Any(e => new Uri(e.Url).Host == "daily-cloudcode-pa.googleapis.com"));
+            Assert(!NetworkProbe.Endpoints.Any(e => e.Url.Contains(".sandbox.")));
+            Assert(new[] {200,204,401,403,404}.All(NetworkProbe.IsTransportResponse));
+            Assert(new[] {300,301,302,307,308,407,408,429,500,503}.All(code => !NetworkProbe.IsTransportResponse(code)));
+        });
         Check("地区提示优先于泛化资格提示",()=>{var f=FaultCatalog.Analyze("Sorry this account is ineligible. It is not currently available in your location","fixture");Assert(f.Any(x=>x.Id=="region")&&!f.Any(x=>x.Id=="eligibility"));});
         Check("无法确定地区独立分类",()=>Assert(FaultCatalog.Analyze("Unable to determine your account's location","fixture").Any(x=>x.Id=="location-unknown")));
         Check("OCR换行不影响识别",()=>Assert(FaultCatalog.Analyze("not currently available\nin your location","fixture").Any(x=>x.Id=="region")));

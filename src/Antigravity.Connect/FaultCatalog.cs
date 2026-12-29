@@ -7,6 +7,7 @@ public static class FaultCatalog
     private record Rule(string Id, string Pattern, string Title, string Detail, string Action, string Url);
     private static readonly Rule[] Rules =
     [
+        new("gemini-exchange", @"failed to exchange auth code\.?\s*transport error:\s*86\b|oauth_credential\.cc.{0,80}failed to exchange auth code.{0,100}deadline_exceeded", "登录凭证交换超时", "如果这是 Gemini 桌面端的提示，请打开 Gemini 登录页核对浏览器回调和代理。仅凭截图无法判断客户端是否已恢复。", "检查 Gemini 登录", "https://support.google.com/gemini/answer/18263854"),
         new("account-disabled", @"service has been disabled|violation of terms|account.{0,20}suspend|账号.{0,8}(停用|封禁)", "账号服务被停用", "这是服务端账号限制。代理配置无法解除，需通过官方支持或应用内申诉入口处理。", "官方支持", OfficialLinks.Support),
         new("region", @"not (currently )?available in your (location|country|region)|user location is not supported|unsupported.{0,12}(country|region|location)|地区.{0,8}(不支持|不可用)|所在.{0,8}(不可用|不支持)", "账号地区 / 服务地区待核对", "核对登录账号在 Google 条款页显示的所属国家，以及实际所在地是否受支持。若所属地区记录有误，可提交更正申请；代理连通不代表账号具备资格。", "申请更正所属地区", OfficialLinks.Region),
         new("location-unknown", @"unable to determine.{0,30}location|could not determine.{0,30}(location|country)|cannot determine.{0,30}location|无法确定.{0,12}(地区|位置)", "Google 无法确定账号地区", "先在 Google 条款页查看账号所属国家；地区记录错误时再申请更正。网络出口位置不能证明账号所属地区。", "查看账号所属地区", OfficialLinks.Terms),

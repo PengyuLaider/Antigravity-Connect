@@ -15,8 +15,12 @@ public static class NetworkProbe
         ("令牌服务", "https://oauth2.googleapis.com/token", false),
         ("Cloud Code API", "https://cloudcode-pa.googleapis.com/", false),
         ("AI 编排 API", "https://businessaicode.googleapis.com/", false),
-        ("IDE API", "https://daily-cloudcode-pa.sandbox.googleapis.com/", false)
+        // Consumer endpoint in Google's networking guide. The legacy sandbox host can redirect to a corporate sign-in page.
+        ("IDE API", "https://daily-cloudcode-pa.googleapis.com/", false)
     ];
+
+    public static bool IsTransportResponse(int status) =>
+        status is >= 200 and < 300 or 400 or 401 or 403 or 404 or 405;
 
     public static async Task<RouteResult> CheckAsync(Route route, CancellationToken ct, int timeoutSeconds = 6)
     {
@@ -29,7 +33,7 @@ public static class NetworkProbe
             UseCookies = false
         };
         using var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(timeoutSeconds) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("AntigravityConnect/1.0");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("AntigravityConnect/1.1");
         var checks = Endpoints.Select(async e =>
         {
             var timer = Stopwatch.StartNew();
@@ -52,7 +56,7 @@ public static class NetworkProbe
                 else
                 {
                     // Unauthenticated probes establish transport only. 401/403/404 are NOT login success.
-                    ok = status is >= 200 and < 500 && status is not (407 or 429) && status is not (301 or 302 or 303 or 307 or 308);
+                    ok = IsTransportResponse(status);
                     detail = ok ? $"HTTP {status} · 仅证明网络可达" : $"HTTP {status} · 需要检查";
                 }
                 return new Probe(e.Name, new Uri(e.Url).Host, ok, status, timer.ElapsedMilliseconds, detail);

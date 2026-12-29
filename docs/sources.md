@@ -1,6 +1,17 @@
 # 资料与截图核验记录
 
-核验日期：2026-11-28。以下资料用于解释已出现的错误，不代表 Google 对所有版本、所有账号的行为保证。软件没有在线下载执行“修复脚本”的功能。
+## v1.1.0 核对记录
+
+2026-12-29 在 Windows x64 环境验证。
+
+- [Google Antigravity 网络文档](https://antigravity.google/docs/business/networking/) 列出个人版的 daily-cloudcode-pa.googleapis.com。旧的沙盒根地址实测返回 302 并指向内部登录，程序不跟随该重定向。
+- [Google 桌面 OAuth 流程](https://developers.google.com/identity/protocols/oauth2/native-app) 区分浏览器回调与客户端换取令牌。[libcurl 错误表](https://curl.se/libcurl/c/libcurl-errors.html) 说明错误 28 为操作超时。
+- [Gemini Windows 代理问题复现](https://support.google.com/gemini/thread/481986845/windows-app-v1-27-4-v1-29-2-oauth-login-loop-behind-windows-system-proxy-6s-timeout?hl=en) 和 [另一份社区复现](https://support.google.com/gemini/thread/481627442/gemini-for-windows-1-27-4-oauth-token-exchange-bypasses-windows-system-proxy-callback-4?hl=en-AU) 提供本地开关线索。已在 1.29.3 实机复核。这是社区记录，Google 后续版本可能调整配置。
+- [FlClash](https://github.com/chen08209/FlClash) 及 [Microsoft Acrylic](https://learn.microsoft.com/en-us/windows/apps/design/style/acrylic) 提供桌面仪表盘、分区导航和透明层次的设计参考。界面代码、矢量背景、图标路径和演示画面由本项目实现。
+
+## v1.0.0 核对记录
+
+2026-11-28。以下资料用于解释已出现的错误，不代表 Google 对所有版本、所有账号的行为保证。软件没有在线下载执行“修复脚本”的功能。
 
 ## 官方依据
 

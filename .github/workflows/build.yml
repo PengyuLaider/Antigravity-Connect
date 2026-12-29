@@ -27,6 +27,12 @@ jobs:
         run: |
           dotnet run --project tests/Connect.Tests -c Release --no-build -- test-results/core.json unused tests/LaunchFixture/bin/Release/net10.0/Antigravity.exe
           exit $LASTEXITCODE
+      - name: Render both palettes off screen and test navigation
+        shell: pwsh
+        run: |
+          dotnet run --project tests/Connect.Tests -c Release --no-build -- --render test-results/ui
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (@(Get-ChildItem test-results/ui -Filter '*.png').Count -ne 42) { throw 'Expected 42 page renders' }
       - name: Publish standalone EXE
         shell: pwsh
         run: |

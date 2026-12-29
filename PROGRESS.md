@@ -1,4 +1,15 @@
-# Antigravity Connect · 交付进度
+# Antigravity Connect · v1.1.0
+
+- 六个页面已接入统一的 WPF 玻璃主题，支持明暗切换。
+- Gemini 登录、代理解析、撤销与脱敏导出可独立运行。
+- Antigravity 允许选择通过复检的临时路径，补充截图粘贴与拖放。
+- 完成 60 项行为测试、42 次界面渲染及单文件双模式只读诊断。
+
+[版本说明](docs/release-1.1.0.md) · [验证范围](docs/verification.md) · [登录教程](docs/gemini-login.md)
+
+---
+
+## 1.0.0 交付记录
 
 目标：公开 GitHub 仓库 + 独立 Windows EXE + 自动环境探测/网络修复 + 地区与其他故障识别 + 液态玻璃风格界面。
 

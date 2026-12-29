@@ -1,110 +1,103 @@
-<p align="center"><img src="docs/images/banner.svg" alt="Antigravity Connect — 自动诊断 · 一键配置 · 地区提示" width="100%"></p>
+<p align="center"><img src="docs/images/banner.svg" alt="Antigravity Connect · Windows 连接诊断与 Gemini 登录修复" width="100%"></p>
 
 <p align="center">
-  <a href="https://github.com/PengyuLaider/Antigravity-Connect/releases/latest"><img alt="下载最新版" src="https://img.shields.io/github/v/release/PengyuLaider/Antigravity-Connect?style=flat-square&color=3c9c88&label=下载"></a>
+  <a href="https://github.com/PengyuLaider/Antigravity-Connect/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/PengyuLaider/Antigravity-Connect?style=flat-square&color=238879"></a>
   <a href="https://github.com/PengyuLaider/Antigravity-Connect/actions/workflows/build.yml"><img alt="Windows 构建" src="https://github.com/PengyuLaider/Antigravity-Connect/actions/workflows/build.yml/badge.svg"></a>
   <img alt="Windows 10 / 11 x64" src="https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-456b80?style=flat-square">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-456b80?style=flat-square"></a>
 </p>
 
-<p align="center"><b>下载一个 EXE，让程序找到 Antigravity、选出可用网络，并解释真正需要处理的错误。</b></p>
-<p align="center"><a href="https://github.com/PengyuLaider/Antigravity-Connect/releases/latest">下载 Windows 版</a> · <a href="#三步使用">三步使用</a> · <a href="docs/troubleshooting.md">故障对照表</a> · <a href="docs/design.md">工作原理</a></p>
+<p align="center"><b>在一个 Windows 工具里诊断 Antigravity 网络，解决 Gemini 浏览器授权后又回到登录页的问题。</b></p>
+<p align="center">
+  <a href="https://github.com/PengyuLaider/Antigravity-Connect/releases/latest/download/AntigravityConnect.exe"><b>下载 Windows 单文件 EXE</b></a> ·
+  <a href="https://github.com/PengyuLaider/Antigravity-Connect/releases/latest">版本说明与校验值</a> ·
+  <a href="docs/gemini-login.md">Gemini 修复教程</a> ·
+  <a href="docs/troubleshooting.md">错误对照表</a>
+</p>
 
----
+![新版深色工作台](docs/images/app-preview.png)
 
-## 为什么做它
+支持 Windows 10 2004 及以上、Windows 11 x64。下载后双击即可运行，无需额外安装 Python、Node、.NET 或 WebView2。独立社区项目，与 Google 无隶属关系。请使用自己已有的网络与账号。
 
-浏览器已经提示授权成功，Antigravity 却一直转圈；换一台电脑，安装目录、代理软件、监听端口又变了。手工修改 `--proxy-server` 和代理环境变量能够解决一部分连接问题，但很容易漏掉子进程、旧快捷方式或本地回调。
+## 从你遇到的问题开始
 
-**Antigravity Connect** 把这些步骤放进一个原生 Windows 工具。同时，它会区分网络超时与地区、年龄、账号资格、额度等故障，避免把所有提示都解释成“换个端口”。
+| 现象 | 在哪里操作 | 处理方式 |
+| --- | --- | --- |
+| 浏览器授权成功，Gemini 又回到登录页 | **Gemini 登录** | 查看回调、凭证交换和会话。系统代理可用时，可以启用客户端代理解析 |
+| Antigravity 转圈或无法连接 | **连接诊断** | 检查五项服务和安装位置，配置可恢复的启动快捷方式 |
+| 本机有多个代理，不知道该选哪个 | **网络路径** | 展开每条路径查看失败项和延迟，可为本次启动优先选择已验证的路径 |
+| 有报错或截图，分不清原因 | **报错识别** | 粘贴文字、粘贴图片或拖入截图，使用 Windows OCR 本地识别 |
+| 出现 location、ineligible 或年龄提示 | **地区与账号** | 区分地区、账号类型和验证要求，按需前往官方页面 |
+| 想撤销改动 | **使用说明** | 两种应用各自备份，分别还原。后续修改有冲突时保留原文件 |
 
-这是独立社区工具，与 Google 无隶属关系。它使用你已有的网络或代理服务；**账号所属地区更正、年龄验证和服务端授权仍由本人通过 Google 官方流程完成**。自动配置网络并不保证账号获得资格。
+## 修复 Gemini 登录循环
 
-## 界面预览
+![Gemini 诊断浅色界面](docs/images/gemini-login.png)
 
-![连接诊断界面](docs/images/app-preview.png)
+1. 选 **Gemini 登录**。只需要安装 Windows 版 Gemini。观察登录停在「浏览器回调」「换取凭证」还是「客户端会话」。
+2. 若回调已收到、凭证交换超时，且系统代理测试可达，点 **启用代理解析** 并确认。工具会先复检再备份，只将 Gemini 的 `EnableProxyResolver` 设为 `true`。
+3. 点 **启动 Gemini**。如果它还在运行，从 Windows 托盘右键退出 Gemini，工具可等待两分钟自动重开。随后由你在客户端重新发起登录，并在浏览器确认。
+4. 保持诊断页打开，等待显示「最近一次登录已完成」。手动启用过的开关会保持原样。**撤销修复** 只处理本工具的修改。
 
-*由真实 WPF 程序渲染的界面，使用明确标注的演示数据；玻璃质感侧栏、薄荷色主操作、可展开的诊断细节。*
+该方法已在 Gemini 1.29.3 上验证。其他版本可能调整配置和日志格式。详见 [完整教程、手动配置与恢复](docs/gemini-login.md)。
+
+## 配置 Antigravity
+
+1. 在 **连接诊断** 查看安装路径和五项服务结果。未自动发现时，可指定 `Antigravity.exe`。
+2. 可在 **网络路径** 选一条检测全部通过的路径。默认优先健康的系统或环境代理，再考虑直连和本地代理。手选仅在本次窗口中有效，失效时会恢复自动选择。
+3. 点 **一键检测并修复** 备份并配置当前用户的快捷方式。可关闭「修复后正常重启」。若应用还有保存提示，工具会等待，不会强制结束进程。
+4. 以后使用原快捷方式即可。每次启动都会重新检测，端口变化后无需手改配置。需要回退时，点 **恢复快捷方式**。
+
+首次配置会把启动器复制到 `%LOCALAPPDATA%\AntigravityConnect`，此后可移动原下载文件。若从 v1.0.0 升级，运行新版并重新配置一次即可更新托管的启动器。请在原启动器退出后操作。GitHub 下载的 EXE 未使用商业代码签名，发布页提供 SHA-256。
+
+## 更多界面
+
+图中均为原生 WPF 界面与演示数据。右上角可以切换深浅主题。玻璃背景由应用内绘制，界面效果不需要采集桌面。
 
 <details>
-<summary>展开查看地区提示与处理入口</summary>
+<summary>展开查看浅色首页、网络路径、登录成功、报错识别、地区与账号、使用说明</summary>
 
-![地区与账号指导](docs/images/region-guide.png)
+![浅色首页](docs/images/app-light.png)
+![网络路径](docs/images/network-routes.png)
+![登录成功示例](docs/images/gemini-success.png)
+![报错识别](docs/images/identify.png)
+![地区与账号](docs/images/region-guide.png)
+![使用说明](docs/images/guide.png)
 
 </details>
 
-## 三步使用
+## 数据与边界
 
-1. 在 [Releases](https://github.com/PengyuLaider/Antigravity-Connect/releases/latest) 下载 **AntigravityConnect.exe**。支持 Windows 10 2004 及以上 / Windows 11，x64。
-2. 双击打开，程序自动检测。点击 **一键检测并修复**，完成快捷方式备份和网络启动配置。默认会尝试正常重启 Antigravity；应用要求保存文件时会等待，不强制结束进程。
-3. 以后双击原来的 Antigravity 快捷方式，每次启动都会重新检查可用路径。端口变化后无需手改配置。需要撤销时，点 **恢复原配置**。
+- 诊断使用已有网络和代理，不提供代理线路，不修改 Windows 代理、系统 DNS 或证书设置。认证代理和复杂 PAC 规则可能需要单独处理。
+- Antigravity 可在本机分析近期日志及自身窗口的文字和截图。Gemini 登录页读取客户端配置和日志末尾，提取最近一次尝试的阶段与时间。无需提供邮箱、授权码或密码。
+- Gemini 探测使用空参数，预期 OAuth 错误仅证明网络可达。网络可达不保证账号资格。工具不会代理用户完成登录、年龄验证、地区更正或申诉。
+- 复制摘要和导出报告采用受限字段，不包含原始日志、截图、账号、安装路径和代理地址。备份可能含原始设置，请勿分享。卸载前请分别撤销需要还原的配置，再移除工具目录。
+- 只有用户点击标有 ↗ 的外部链接才会打开官方网页。工具不自动上传诊断结果。
 
-无需安装 Python、Node、.NET 或 WebView2，也不调用 PowerShell/CMD 脚本。运行时已打包在单一 EXE 中。首次配置会把该 EXE 复制到 `%LOCALAPPDATA%\AntigravityConnect`，因此原下载文件可以移动。
+## 命令行
 
-> 已有网络或代理服务必须本身可用。这个工具不会创建代理线路、自动登录网络服务，也不会提供账号。打开官方账号处理页面时会使用默认浏览器；本地诊断和修复本身不依赖浏览器运行。
+在 EXE 所在目录运行。导出时请选择新的文件名。
 
-## 自动完成什么
+```powershell
+.\AntigravityConnect.exe --gemini
+.\AntigravityConnect.exe --diagnose-gemini --out gemini-report.json
+.\AntigravityConnect.exe --diagnose --out antigravity-report.json
+```
 
-| 环节 | 程序的行为 |
-| --- | --- |
-| 找到应用 | 检查运行进程、注册表、标准安装目录、PATH、桌面及开始菜单快捷方式；兼容常见其他盘安装路径 |
-| 发现代理 | 检查环境变量、Windows 系统代理/PAC，以及 Clash、Mihomo、V2Ray、Xray、sing-box 等进程的实际 TCP 监听端口 |
-| 验证连接 | 并行比较直连、HTTP 和 SOCKS5；验证 Google 登录发现文档及四个 API/令牌端点的 HTTPS 可达性 |
-| 选择路径 | 优先保留经过验证的系统/环境代理；否则优先健康直连，再从可用本地代理中选择 |
-| 应用配置 | 通过原生进程 API 为 Antigravity 设置代理参数和进程级环境变量，绕过 localhost 回调 |
-| 持久启动 | 将当前用户的相关快捷方式指向本工具，保留图标与原有非代理参数；每次启动重新检测 |
-| 识别错误 | 对近期日志、可读取的 Antigravity 窗口文字/图像进行本地分类；支持手动导入截图和文字 |
-| 恢复 | 保存原快捷方式字节；恢复时检查后续修改，有冲突则保留用户改动并提示 |
-
-特殊的未注册便携安装可以用“选择其他安装位置”指定。代理密码认证、复杂 PAC 分流、缺少 Windows OCR 语言、无法读取的窗口等情况会给出提示，不伪装成成功。能力边界见 [设计说明](docs/design.md)。
-
-## 地区与账号：先分清两件事
-
-**网络出口与 Google 账号所属国家是两个不同信息。** 工具不能根据出口 IP 或一条泛化的 403 推断你的账号地区。
-
-- 出现明确的地区/位置提示：先用同一个账号打开 [Google 条款页](https://policies.google.com/terms) 核对所属国家，并查看 [Antigravity 官方资格与地区说明](https://antigravity.google/docs/faq)。
-- 若账号的地区记录有误：通过 [官方所属地区更正表单](https://policies.google.com/country-association-form) 申请，按真实情况填写。是否批准由 Google 决定。
-- 只显示 `ineligible` 或验证要求：也可能涉及年龄、账号类型或服务权限，程序保留“需要进一步核对”的结论。
-- 本人验证入口：[Google 年龄验证](https://myaccount.google.com/age-verification)。完成处理后，在 Antigravity 重新登录验证结果。
-
-更多错误（超时、证书、回调、额度等）见 [故障对照与处理](docs/troubleshooting.md)。研究来源及截图核验记录见 [资料来源](docs/sources.md)。
-
-## 隐私与恢复
-
-- 本地分析近期日志和 Antigravity 窗口，不读取浏览器 Cookie、凭据库或 OAuth 令牌；窗口截图只在内存中处理。
-- 网络检测只请求公开 Google 端点，无账号参数。没有遥测或自动上传诊断。
-- 导出报告采用字段白名单，不包含用户名、安装路径、代理地址、截图或日志原文。
-- 不改系统代理、不清除登录状态、不删除应用数据，不关闭 TLS 校验。
-- 自动复制的启动器、配置和快捷方式备份存放在 `%LOCALAPPDATA%\AntigravityConnect`。卸载前先恢复快捷方式，再删除这个目录。
+第一条直接进入 Gemini 登录页，后两条在后台运行只读诊断并写出 JSON。后台诊断不会启动或关闭目标应用，也不读取窗口。
 
 ## 构建与验证
 
-开发需要 **.NET 10 SDK** 和 Windows；最终用户不需要安装 SDK。
+在 Windows 上使用 .NET 10 SDK。仓库包含可复现的行为测试、独立启动夹具与离屏渲染测试。
 
 ```powershell
 dotnet build tests/Connect.Tests -c Release
-dotnet run --project tests/Connect.Tests -c Release --no-build
+dotnet build tests/LaunchFixture -c Release
+dotnet run --project tests/Connect.Tests -c Release --no-build -- test-results/core.json unused tests/LaunchFixture/bin/Release/net10.0/Antigravity.exe
+dotnet run --project tests/Connect.Tests -c Release --no-build -- --render test-results/ui
 dotnet publish src/Antigravity.Connect -c Release -r win-x64 --self-contained true -o dist/win-x64
 ```
 
-输出 `dist/win-x64/AntigravityConnect.exe` 是自包含单文件。原生 .NET 库由运行时自动解压到用户临时目录，整个处理流程仍由 EXE 执行。
+[验证范围](docs/verification.md) · [实现说明](docs/design.md) · [参考资料](docs/sources.md) · [更新记录](CHANGELOG.md) · [MIT 许可证](LICENSE)
 
-本地发布前验证了 **40 项测试**：包括三张真实支持论坛截图的 OCR 分类、代理路径选择、中文/空格参数、真实子进程环境变量、快捷方式重复配置和字节级恢复。另完成了 Windows 10 x64 的独立 EXE 启动及真实网络诊断。[验证范围](docs/verification.md)
-
-GitHub Actions 重新构建并运行可复现的核心测试，然后上传独立 EXE。源码没有外部 UI 框架；使用 WPF、Windows 原生 API 和系统 OCR。发布物未使用商业代码签名证书，提供 SHA-256 校验文件。
-
-## 项目结构
-
-```text
-src/Antigravity.Connect/   原生界面、诊断、识别与可恢复配置
-tests/                    行为测试与子进程测试夹具
-docs/                     原理、故障表、资料来源和界面预览
-.github/workflows/        Windows 构建与验证
-```
-
-欢迎提供新的报错提示，建议只提交脱敏报告与裁剪后的错误区域。请勿公开账号邮箱、授权码、Token 或代理订阅。
-
-**English:** A standalone Windows companion that discovers Antigravity installations and existing proxy listeners, verifies connectivity, configures reversible launch shortcuts, and explains network and account-eligibility errors. Local OCR; no Python or separately installed .NET runtime. Account verification and region corrections stay in Google's official user-driven flow.
-
-MIT License · [PengyuLaider](https://github.com/PengyuLaider)
-
+**English** — A standalone Windows companion for Antigravity connectivity and Gemini desktop sign-in diagnostics. Compares network paths, verifies sign-in stages, and offers reversible per-user configuration. No automatic sign-in or account changes.

@@ -6,204 +6,296 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
 namespace Antigravity.Connect;
+
 public partial class MainWindow : Window
 {
     private readonly string[] args;
-    private readonly RepairService repair=new();
+    private readonly RepairService repair = new();
+    private readonly List<Finding> imported = [];
     private Diagnosis? diagnosis;
     private CancellationTokenSource? cancellation;
-    private string? customPath;
-    private bool busy;
+    private string? customPath, preferredRoute;
+    private string page = "Home";
+    private bool busy, cancelAllowed, readingImage;
+    private bool Demo => args.Contains("--preview");
+
     public MainWindow(string[] arguments)
     {
-        InitializeComponent();args=arguments;
-        var widthIndex=Array.IndexOf(args,"--width");
-        if(widthIndex>=0 && widthIndex+1<args.Length && int.TryParse(args[widthIndex+1],out int previewWidth))Width=Math.Clamp(previewWidth,940,1600);
-        if(SystemParameters.HighContrast)
+        args = arguments;
+        LiquidTheme.Apply(Demo ? args.Contains("--light") : LiquidTheme.ReadLight());
+        InitializeComponent();
+        var index = Array.IndexOf(args, "--width");
+        if (index >= 0 && index+1 < args.Length && int.TryParse(args[index+1], out int width))
+            Width = Math.Clamp(width,940,1600);
+        if (!Demo)
         {
-            Application.Current.Resources["Ink"]=SystemColors.WindowTextBrush;
-            Application.Current.Resources["Muted"]=SystemColors.WindowTextBrush;
-            Application.Current.Resources["Panel"]=SystemColors.WindowBrush;
-            Application.Current.Resources["Accent"]=SystemColors.HighlightBrush;
+            var area = SystemParameters.WorkArea;
+            MinHeight = Math.Min(MinHeight,area.Height);
+            Height = Math.Min(Height,area.Height);
+            Width = Math.Min(Width,area.Width);
         }
-        Loaded+=Ready;
-        if(SystemParameters.HighContrast)LayoutUpdated+=(s,e)=>ApplyHighContrast(this);
-        Closing+=(s,e)=>{if(busy){e.Cancel=true;StatusDetail.Text="请先取消检测，或等待当前操作完成。";}else cancellation?.Cancel();};
-    }
-    private async void Ready(object sender,RoutedEventArgs e)
-    {
-        if(args.Contains("--preview"))
+        ThemeButton.IsEnabled = !SystemParameters.HighContrast;
+        UpdateTheme();
+        Workspace.SizeChanged += (_, _) => RefreshPanes(Workspace);
+        StateChanged += (_,_) => FrameArea.Margin = WindowState == WindowState.Maximized ? new(23,7,23,23) : new(16,0,16,16);
+        Loaded += Ready;
+        Closing += (_,e) =>
         {
-            diagnosis=Preview();Display(diagnosis);StatePill.Text="演示数据";FooterLabel.Text="界面预览 · 此数据为演示，不代表本机检测";
-            var at=Array.IndexOf(args,"--screenshot");
-            if(at>=0 && at+1<args.Length)
+            if (Gemini.Writing || (busy && !cancelAllowed)) { e.Cancel = true; return; }
+            Gemini.Stop();
+            cancellation?.Cancel();
+        };
+    }
+
+    private static void RefreshPanes(DependencyObject visual)
+    {
+        if (visual is GlassPanel pane) pane.InvalidateVisual();
+        for (int i=0; i<VisualTreeHelper.GetChildrenCount(visual); i++)
+            RefreshPanes(VisualTreeHelper.GetChild(visual,i));
+    }
+
+    private void UpdateTheme()
+    {
+        ThemeText.Text = LiquidTheme.Light ? "深色模式" : "浅色模式";
+        Water.InvalidateVisual(); Dial.InvalidateVisual();
+        Gemini.UpdateTheme();
+    }
+    private void Theme_Click(object sender, RoutedEventArgs e)
+    {
+        LiquidTheme.Apply(!LiquidTheme.Light);
+        UpdateTheme();
+        if (!Demo)
+            try { LiquidTheme.Save(); }
+            catch { FooterLabel.Text = "主题已切换，未能保存偏好。"; }
+    }
+    private void Minimize_Click(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(this);
+    private void Maximize_Click(object sender, RoutedEventArgs e)
+    {
+        if (WindowState == WindowState.Maximized) SystemCommands.RestoreWindow(this);
+        else SystemCommands.MaximizeWindow(this);
+    }
+    private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
+    private async void Ready(object sender, RoutedEventArgs e)
+    {
+        if (Demo)
+        {
+            PreviewPage(args.Contains("--gemini") ? "Gemini" : args.Contains("--region-preview") ? "Region" : "Home");
+            int at = Array.IndexOf(args,"--screenshot");
+            if (at >= 0 && at+1 < args.Length)
             {
-                await Task.Delay(400);UpdateLayout();
-                if(args.Contains("--region-preview")){RegionPanel.BringIntoView();await Task.Delay(150);UpdateLayout();}
-                var surface=(FrameworkElement)Content;
-                var bitmap=new RenderTargetBitmap((int)surface.ActualWidth,(int)surface.ActualHeight,96,96,PixelFormats.Pbgra32);bitmap.Render(surface);
-                var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bitmap));
-                using(var file=File.Create(args[at+1]))encoder.Save(file);
+                await Task.Delay(250);
+                UpdateLayout();
+                var bitmap = new RenderTargetBitmap((int)Workspace.ActualWidth, (int)Workspace.ActualHeight,96,96,PixelFormats.Pbgra32);
+                bitmap.Render(Workspace);
+                var encoder = new PngBitmapEncoder();
+                encoder.Frames.Add(BitmapFrame.Create(bitmap));
+                using (var file = File.Create(args[at+1])) encoder.Save(file);
                 Close();
             }
             return;
         }
-        try{customPath=repair.Settings?.Target;}catch{StatusDetail.Text="现有配置无法读取，请重新检测。";}
-        await Scan();
-        if(args.Contains("--launch") && diagnosis?.CanConfigure==true)
+        try { customPath = repair.Settings?.Target; } catch { FooterLabel.Text = "现有配置无法读取，已重新检测。"; }
+        if (args.Contains("--gemini") && !args.Contains("--launch"))
         {
-            int? index=null;var at=Array.IndexOf(args,"--shortcut");if(at>=0 && at+1<args.Length && int.TryParse(args[at+1],out int parsed))index=parsed;
-            if(await Launch(false,index))Close();
+            ShowPage("Gemini");
+            await Gemini.OpenAsync();
+            return;
+        }
+        if (await Scan() && args.Contains("--launch") && diagnosis?.CanConfigure == true)
+        {
+            int? index = null;
+            int at = Array.IndexOf(args,"--shortcut");
+            if (at >= 0 && at+1 < args.Length && int.TryParse(args[at+1],out int parsed)) index = parsed;
+            if (await Launch(false,index)) Close();
         }
     }
-    private void SetBusy(bool value,bool cancellable=false)
+
+    private void ShowPage(string target)
     {
-        busy=value;RepairButton.IsEnabled=!value;ScanButton.IsEnabled=!value;LaunchButton.IsEnabled=!value;
-        RestoreButton.IsEnabled=!value;ExportButton.IsEnabled=!value;
-        CancelButton.Visibility=value && cancellable?Visibility.Visible:Visibility.Collapsed;
+        page = target;
+        foreach (Button nav in Navigation.Children.OfType<Button>())
+            nav.Style = (Style)FindResource((string)nav.Tag == target ? "SelectedNav" : "Nav");
+        Gemini.Visibility = target == "Gemini" ? Visibility.Visible : Visibility.Collapsed;
+        StandardPages.Visibility = target == "Gemini" ? Visibility.Collapsed : Visibility.Visible;
+        foreach (var panel in new[] { HomePage, RoutesPage, IssuesPage, RegionPage, HelpPage })
+            panel.Visibility = panel.Name == target+"Page" ? Visibility.Visible : Visibility.Collapsed;
+        (PageTitle.Text, PageIntro.Text) = target switch
+        {
+            "Routes" => ("网络路径", "按同一组 Google 服务比较连接。只可选择全部通过的路径。"),
+            "Issues" => ("报错识别", "查看 Antigravity 的近期错误，或导入截图和文字辅助判断。"),
+            "Region" => ("地区与账号", "核实账号归属、服务资格和本人验证要求。"),
+            "Help" => ("使用说明", "根据遇到的问题，选择对应的工具。"),
+            _ => ("连接诊断", "检查 Antigravity 的连接状态，为启动器选择可用网络。")
+        };
+        ScanActions.Visibility = target is "Home" or "Routes" ? Visibility.Visible : Visibility.Collapsed;
+        FooterBar.Visibility = target is "Help" or "Region" ? Visibility.Collapsed : Visibility.Visible;
+        RestoreButton.Visibility = target == "Home" ? Visibility.Visible : Visibility.Collapsed;
+        FooterLabel.Text = target switch
+        {
+            "Routes" => "路径选择只用于 Antigravity。",
+            "Issues" => "只导出故障分类，不含截图和输入原文。",
+            _ => "只影响 Antigravity 的启动配置。"
+        };
+        MainScroll.ScrollToTop();
     }
-    private static void ApplyHighContrast(DependencyObject root)
+
+    private async void Navigate_Click(object sender, RoutedEventArgs e)
     {
-        // Respect the actual OS palette, including controls created after diagnosis.
-        if(root is TextBlock t && t.Foreground!=SystemColors.WindowTextBrush)t.Foreground=SystemColors.WindowTextBrush;
-        if(root is Border b){if(b.Background!=SystemColors.WindowBrush)b.Background=SystemColors.WindowBrush;if(b.BorderBrush!=SystemColors.WindowTextBrush)b.BorderBrush=SystemColors.WindowTextBrush;}
-        if(root is Grid g && g.Background!=null && g.Background!=SystemColors.WindowBrush)g.Background=SystemColors.WindowBrush;
-        if(root is Control c && c.Foreground!=SystemColors.WindowTextBrush)c.Foreground=SystemColors.WindowTextBrush;
-        for(int i=0;i<VisualTreeHelper.GetChildrenCount(root);i++)ApplyHighContrast(VisualTreeHelper.GetChild(root,i));
+        if (Gemini.Writing || (busy && !cancelAllowed) || sender is not Button { Tag: string target }) return;
+        if (page == target) { MainScroll.ScrollToTop(); return; }
+        ShowPage(target);
+        if (target == "Gemini")
+        {
+            await Gemini.OpenAsync();
+        }
+        else if (diagnosis == null && !busy && target is "Home" or "Routes" or "Issues") await Scan();
     }
+
+    private void SetBusy(bool value, bool cancellable = false)
+    {
+        busy = value; cancelAllowed = cancellable;
+        RepairButton.IsEnabled = LaunchButton.IsEnabled = !busy && diagnosis?.CanConfigure == true && !Demo;
+        RestoreButton.IsEnabled = BrowseButton.IsEnabled = !busy && !Demo;
+        ScanButton.IsEnabled = !busy && !Demo;
+        ScanButton.Visibility = cancellable ? Visibility.Collapsed : Visibility.Visible;
+        CancelButton.Visibility = cancellable ? Visibility.Visible : Visibility.Collapsed;
+        ScanProgress.Visibility = cancellable ? Visibility.Visible : Visibility.Collapsed;
+        CopyButton.IsEnabled = ExportButton.IsEnabled = !busy && diagnosis != null;
+        AutoRoute.IsEnabled = !busy && preferredRoute != null;
+        RouteList.IsEnabled = !busy;
+    }
+
     private async Task<bool> Scan()
     {
-        if(busy)return false;
-        SetBusy(true,true);cancellation?.Dispose();cancellation=new();StatePill.Text="检测中";
+        if (busy || Demo) return false;
+        SetBusy(true,true);
+        cancellation?.Dispose();
+        var task = cancellation = new();
+        StatePill.Text = "检测中";
+        StatusTitle.Text = "正在检查连接";
+        Dial.Ready = false; Dial.Passed = 0; Dial.InvalidateVisual();
+        ScanProgress.Value = 0;
         try
         {
-            var progress=new Progress<(int Percent,string Message)>(p=>{ScanProgress.Value=p.Percent;ProgressLabel.Text=p.Message;});
-            diagnosis=await new DiagnosticEngine().RunAsync(progress,cancellation.Token,customPath);
-            Display(diagnosis);return true;
+            var progress = new Progress<(int Percent,string Message)>(p =>
+            {
+                if (task != cancellation || !cancelAllowed) return;
+                ScanProgress.Value = p.Percent;
+                ProgressLabel.Text = $"检测 {p.Percent}%";
+                StatusDetail.Text = p.Message;
+            });
+            var result = await new DiagnosticEngine().RunAsync(progress,task.Token,customPath);
+            task.Token.ThrowIfCancellationRequested();
+            result.Findings = imported.Concat(result.Findings).DistinctBy(x => x.Id).ToList();
+            diagnosis = result;
+            if (preferredRoute != null)
+            {
+                var match = FindPreferred(result, preferredRoute);
+                if (match == null)
+                {
+                    preferredRoute = null;
+                    FooterLabel.Text = "上次选择的路径未通过复检，已恢复自动选择。";
+                }
+                else result.Selected = match;
+            }
+            Display(result);
+            return true;
         }
-        catch(OperationCanceledException){StatusTitle.Text="检测已取消";StatusDetail.Text="尚未写入任何配置。";StatePill.Text="已取消";return false;}
-        catch(Exception ex){StatusTitle.Text="检测未完成";StatusDetail.Text=ex.Message;StatePill.Text="需要检查";return false;}
-        finally{SetBusy(false);}
-    }
-    private void Display(Diagnosis value)
-    {
-        ScanProgress.Value=100;ProgressLabel.Text=$"最后检测 {value.CheckedAt:HH:mm:ss} · {value.Platform}";
-        StatePill.Text=value.CanConfigure?"网络路径就绪":"需要处理";
-        StatusTitle.Text=value.CanConfigure?"找到可用的连接路径":"还有问题需要处理";
-        StatusDetail.Text=value.CanConfigure?"可将已验证的路径应用到 Antigravity。账号地区、资格和登录状态仍需在应用中确认。":"请查看下方检测结果；网络和安装位置满足条件后才能自动配置。";
-        InstallLabel.Text=value.Installations.FirstOrDefault() is {} app?$"Antigravity  {app.Version}":"尚未找到安装";
-        InstallPath.Text=value.Installations.FirstOrDefault()?.Path??"可选择自定义安装位置";InstallPath.ToolTip=InstallPath.Text;
-        RouteLabel.Text=value.Selected?.Route.Label??"没有通过检查的路径";
-        RouteDetail.Text=value.Selected is {} route?$"{route.Route.Source} · {route.Score}/{NetworkProbe.Endpoints.Length} 项通过":"请检查当前网络或已有代理客户端";
-        ProbeRows.Children.Clear();
-        var best=value.Selected??value.Routes.OrderByDescending(x=>x.Score).FirstOrDefault();
-        foreach(var p in best?.Probes??[])
+        catch (OperationCanceledException)
         {
-            var grid=new Grid{Margin=new Thickness(0,9,0,9)};grid.ColumnDefinitions.Add(new(){Width=new GridLength(24)});grid.ColumnDefinitions.Add(new(){Width=new GridLength(140)});grid.ColumnDefinitions.Add(new());grid.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
-            var icon=Text(p.Reachable?"●":"○",12,p.Reachable?"#91E8D0":"#FFD09E");grid.Children.Add(icon);
-            var name=Text(p.Name,13);Grid.SetColumn(name,1);grid.Children.Add(name);
-            var detail=Text(p.Detail,11,"#AFBFCA");Grid.SetColumn(detail,2);grid.Children.Add(detail);
-            var time=Text($"{p.Milliseconds} ms",11,"#AFBFCA");Grid.SetColumn(time,3);grid.Children.Add(time);ProbeRows.Children.Add(grid);
+            ProgressLabel.Text = StatePill.Text = "已取消";
+            StatusTitle.Text = "检测已取消";
+            StatusDetail.Text = "没有写入配置。可点击「重新检测」。";
+            return false;
         }
-        RouteHistory.Text=string.Join("\n",value.Routes.Select(x=>$"{(x.Healthy?"通过":"未通过")}  {x.Route.Label}  ·  {x.Route.Source}  ·  {x.Score}/{NetworkProbe.Endpoints.Length}"));
-        NotesLabel.Text=string.Join("\n",value.Notes);
-        DisplayFindings();
-    }
-    private static TextBlock Text(string text,double size=13,string color="#F2F7FA")=>new(){Text=text,FontSize=size,Foreground=(Brush)new BrushConverter().ConvertFromString(color)!,TextWrapping=TextWrapping.Wrap,VerticalAlignment=VerticalAlignment.Center};
-    private void DisplayFindings()
-    {
-        FindingsPanel.Children.Clear();
-        if(diagnosis==null)return;
-        if(diagnosis.Findings.Count==0)
+        catch
         {
-            var label=Text("没有发现可分类的近期报错。这不代表登录成功；仍有报错时可导入截图或文字。",12,"#AFBFCA");label.Margin=new(0,0,0,18);FindingsPanel.Children.Add(label);
+            ProgressLabel.Text = StatePill.Text = "需要检查";
+            StatusTitle.Text = "检测未完成";
+            StatusDetail.Text = "请先检查网络和本机文件的读取权限，再重新检测。";
+            return false;
         }
-        foreach(var f in diagnosis.Findings)
-        {
-            var content=new StackPanel();content.Children.Add(Text(f.Title,16,"#FFE0B5"));
-            var detail=Text(f.Detail,12,"#C5D2D9");detail.Margin=new(0,9,0,10);detail.LineHeight=21;content.Children.Add(detail);
-            var source=Text(f.Evidence,10,"#AFBFCA");source.Margin=new(0,0,0,12);content.Children.Add(source);
-            var button=new Button{Content=f.Action,Tag=f.Url,HorizontalAlignment=HorizontalAlignment.Left,Padding=new(14,8,14,8),FontSize=11};button.Click+=Link_Click;content.Children.Add(button);
-            FindingsPanel.Children.Add(new Border{Style=(Style)FindResource("Glass"),Margin=new(0,0,0,14),Padding=new(20),Child=content});
-        }
+        finally { SetBusy(false); }
     }
-    private async void Scan_Click(object sender,RoutedEventArgs e)=>await Scan();
-    private void Cancel_Click(object sender,RoutedEventArgs e)=>cancellation?.Cancel();
-    private async void Repair_Click(object sender,RoutedEventArgs e)
+
+    private async void Scan_Click(object sender, RoutedEventArgs e) => await Scan();
+    private void Cancel_Click(object sender, RoutedEventArgs e) => cancellation?.Cancel();
+    private async void Repair_Click(object sender, RoutedEventArgs e)
     {
-        if(!await Scan() || diagnosis?.CanConfigure!=true)return;
-        SetBusy(true);StatePill.Text="正在配置";
+        if (!await Scan() || diagnosis?.CanConfigure != true) return;
+        SetBusy(true);
+        StatePill.Text = "正在配置";
         try
         {
-            var app=diagnosis.Installations[0];
-            StatusDetail.Text=await Task.Run(()=>repair.Configure(app,diagnosis.Selected!,Environment.ProcessPath!));
-            StatusTitle.Text="自动启动配置已保存";StatePill.Text="已配置";
+            StatusDetail.Text = await Task.Run(() => repair.Configure(diagnosis.Installations[0],diagnosis.Selected!,Environment.ProcessPath!));
+            StatusTitle.Text = "快捷方式已配置";
+            StatePill.Text = "已配置";
         }
-        catch(Exception ex){StatusTitle.Text="配置未完成";StatusDetail.Text=ex.Message;StatePill.Text="需要检查";SetBusy(false);return;}
-        SetBusy(false);
-        if(RestartAfterRepair.IsChecked==true)await Launch(true);
+        catch (Exception ex) { StatusTitle.Text = "配置未完成"; StatusDetail.Text = ex.Message; StatePill.Text = "需要检查"; return; }
+        finally { SetBusy(false); }
+        if (RestartAfterRepair.IsChecked == true) await Launch(true);
     }
-    private async void Launch_Click(object sender,RoutedEventArgs e)
+
+    private async void Launch_Click(object sender, RoutedEventArgs e)
     {
-        if(!await Scan())return;
-        await Launch(true);
+        if (await Scan()) await Launch(true);
     }
-    private async Task<bool> Launch(bool restart,int? index=null)
+    private async Task<bool> Launch(bool restart, int? index = null)
     {
-        if(diagnosis?.CanConfigure!=true)return false;
+        if (diagnosis?.CanConfigure != true || Demo) return false;
         SetBusy(true);
         try
         {
-            StatusDetail.Text=await repair.LaunchAsync(diagnosis.Installations[0],diagnosis.Selected!.Route,restart,index);
-            StatusTitle.Text="Antigravity 已启动";StatePill.Text="等待应用验证";return true;
+            StatusDetail.Text = await repair.LaunchAsync(diagnosis.Installations[0],diagnosis.Selected!.Route,restart,index);
+            StatusTitle.Text = "Antigravity 已启动";
+            StatePill.Text = "等待验证";
+            return true;
         }
-        catch(Exception ex){StatusTitle.Text="启动需要处理";StatusDetail.Text=ex.Message;return false;}
-        finally{SetBusy(false);}
+        catch (Exception ex) { StatusDetail.Text = ex.Message; StatusTitle.Text = "启动需要处理"; return false; }
+        finally { SetBusy(false); }
     }
-    private async void Restore_Click(object sender,RoutedEventArgs e)
+    private async void Restore_Click(object sender, RoutedEventArgs e)
     {
-        if(busy)return;
+        if (busy || Demo) return;
+        if (MessageBox.Show(this,"还原由本工具修改的 Antigravity 快捷方式？后续自行修改的文件将保留。","恢复快捷方式",
+            MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No) != MessageBoxResult.Yes) return;
         SetBusy(true);
-        try{StatusDetail.Text=await Task.Run(repair.Restore);StatusTitle.Text="恢复结果";StatePill.Text="配置已检查";}
-        catch(Exception ex){StatusDetail.Text=ex.Message;}
-        finally{SetBusy(false);}
-    }
-    private void Export_Click(object sender,RoutedEventArgs e)
-    {
-        if(diagnosis==null)return;
-        var dialog=new SaveFileDialog{Title="导出脱敏诊断",FileName=$"AntigravityConnect-{DateTime.Now:yyyyMMdd-HHmm}.json",Filter="JSON 诊断|*.json"};
-        if(dialog.ShowDialog(this)==true){ReportWriter.Write(dialog.FileName,diagnosis);FooterLabel.Text="已导出脱敏报告（不含日志原文或账号信息）";}
-    }
-    private async void Browse_Click(object sender,RoutedEventArgs e)
-    {
-        if(busy)return;
-        var dialog=new OpenFileDialog{Title="选择 Antigravity.exe",Filter="Antigravity|Antigravity.exe"};
-        if(dialog.ShowDialog(this)==true){customPath=dialog.FileName;await Scan();}
-    }
-    private void Import_Click(object sender,RoutedEventArgs e)
-    {
-        if(busy)return;
-        var dialog=new EvidenceWindow{Owner=this};
-        if(dialog.ShowDialog()==true)
+        try
         {
-            diagnosis??=new();var hits=FaultCatalog.Analyze(dialog.ErrorText,"用户导入的报错截图 / 文字");
-            diagnosis.Findings=hits.Concat(diagnosis.Findings).DistinctBy(x=>x.Id).ToList();DisplayFindings();
-            if(hits.Count==0)MessageBox.Show(this,"未识别到已收录的错误。请保留完整提示，结合网络检测结果联系官方支持。","识别结果");
-            FaultSection.BringIntoView();
+            StatusDetail.Text = await Task.Run(repair.Restore);
+            StatusTitle.Text = "恢复结果"; StatePill.Text = "配置已检查";
         }
+        catch (Exception ex) { StatusDetail.Text = ex.Message; StatusTitle.Text = "恢复需要处理"; }
+        finally { SetBusy(false); }
+    }
+
+    private async void Browse_Click(object sender, RoutedEventArgs e)
+    {
+        if (busy || Demo) return;
+        var dialog = new OpenFileDialog { Title="选择 Antigravity.exe", Filter="Antigravity|Antigravity.exe" };
+        if (dialog.ShowDialog(this) == true) { customPath = dialog.FileName; await Scan(); }
+    }
+
+    private void Export_Click(object sender, RoutedEventArgs e)
+    {
+        if (diagnosis == null) return;
+        var dialog = new SaveFileDialog { Title="导出脱敏诊断", FileName=$"AntigravityConnect-{DateTime.Now:yyyyMMdd-HHmm}.json", Filter="JSON 诊断|*.json" };
+        if (dialog.ShowDialog(this) == true)
+        {
+            try { ReportWriter.Write(dialog.FileName,diagnosis); FooterLabel.Text = "已导出脱敏报告。"; }
+            catch { FooterLabel.Text = "写入失败，请选择可写目录。"; }
+        }
+    }
+    private void Copy_Click(object sender, RoutedEventArgs e)
+    {
+        if (diagnosis == null) return;
+        try { Clipboard.SetText(ReportWriter.Summary(diagnosis)); FooterLabel.Text = "已复制脱敏摘要。"; }
+        catch { FooterLabel.Text = "剪贴板忙，请稍后再试。"; }
     }
     private void Link_Click(object sender,RoutedEventArgs e)
     {
-        var url=(sender as Button)?.Tag as string;
-        if(url==null || !Uri.TryCreate(url,UriKind.Absolute,out var uri) || uri.Scheme!="https")return;
-        Process.Start(new ProcessStartInfo(url){UseShellExecute=true});
-    }
-    private void Home_Click(object sender,RoutedEventArgs e)=>MainScroll.ScrollToTop();
-    private void Region_Click(object sender,RoutedEventArgs e)=>RegionPanel.BringIntoView();
-    private void Help_Click(object sender,RoutedEventArgs e)=>MessageBox.Show(this,"1. 打开后自动检测。\n2. 点击“一键检测并修复”，备份并配置快捷方式。\n3. 以后从原快捷方式启动，自动适配代理端口。\n\n本程序自带运行时，不依赖 Python、PowerShell 或浏览器组件。已有网络/代理服务需本身可用；地区更正、年龄验证需要本人在官方网页完成。\n\n只读取近期日志与 Antigravity 窗口用于本地分类；导出时不包含原文。首次配置会将本 EXE 复制到本机应用数据目录，因此可以移动最初下载的文件。\n\n遇到未知错误可导入截图/文字。恢复按钮可还原被修改的快捷方式。","使用说明");
-    public static Diagnosis Preview()
-    {
-        var route=new RouteResult(new("http://127.0.0.1:7897","本机代理监听"),NetworkProbe.Endpoints.Select((e,i)=>new Probe(e.Name,new Uri(e.Url).Host,true,i==0?200:404,118+i*17,i==0?"登录发现文档验证通过":"HTTP 404 · 仅证明网络可达")).ToList());
-        return new(){Installations=[new(@"C:\Users\Demo\AppData\Local\Programs\Antigravity\Antigravity.exe","2.x","标准安装位置")],Routes=[route],Selected=route,Findings=FaultCatalog.Analyze("not currently available in your location","演示样例 · 地区提示"),Notes=["界面演示数据，未进行真实网络检测。","规则来源：Google Antigravity FAQ 与官方支持论坛。"]};
+        if (sender is not Button { Tag: string url } || !Uri.TryCreate(url,UriKind.Absolute,out var uri) || uri.Scheme != "https") return;
+        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
     }
 }
